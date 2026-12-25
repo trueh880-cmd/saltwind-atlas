@@ -285,13 +285,13 @@ export function drawBoat(ctx, x, y, s, time, v) {
 
 // --- the five beacons ----------------------------------------------------------
 export function drawBeacon(ctx, beacon, sx, sy, zoom, time, lit, lightLevel) {
-  const s = zoom;
+  const s = zoom * 1.16;
   if (beacon.kind === 'lighthouse') drawLighthouse(ctx, sx, sy, s, time, lit);
   else if (beacon.kind === 'windmill') drawWindmill(ctx, sx, sy, s, time, lit);
   else if (beacon.kind === 'arch') drawStoneArch(ctx, sx, sy, s, time, lit);
   else if (beacon.kind === 'cliff') drawCliffBrazier(ctx, sx, sy, s, time, lit);
   else drawSnowShrine(ctx, sx, sy, s, time, lit);
-  if (lit) drawBeaconGlow(ctx, sx, sy - beaconLampHeight(beacon.kind) * s, s, time, lightLevel);
+  if (lit) drawBeaconGlow(ctx, sx, sy - beaconLampHeight(beacon.kind) * s, s, time, Math.max(lightLevel, 0.35));
 }
 
 export function beaconLampHeight(kind) {
@@ -319,20 +319,20 @@ function drawBeaconGlow(ctx, x, y, s, time, lightLevel) {
 // leg of the journey stays visible across the island. Drawn under the
 // standing things in the world pass, like the lighthouse beam.
 export function drawBeaconBeam(ctx, sx, sy, zoom, time, lightLevel, kind) {
-  if (lightLevel < 0.10) return;
-  const y = sy - beaconLampHeight(kind) * zoom;
+  if (lightLevel < 0.05) return;
+  const y = sy - beaconLampHeight(kind) * zoom * 1.16;
   const angle = time * 0.22 + kind.length * 1.7;
   for (const flip of [0, Math.PI]) {
     const a = angle + flip;
     const len = 500 * zoom;
     const grad = ctx.createLinearGradient(sx, y, sx + Math.cos(a) * len, y + Math.sin(a) * len * 0.42);
-    grad.addColorStop(0, `rgba(255,222,140,${0.30 * lightLevel})`);
+    grad.addColorStop(0, `rgba(255,222,140,${0.40 + 0.42 * lightLevel})`);
     grad.addColorStop(1, 'rgba(255,222,140,0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.moveTo(sx, y);
-    ctx.lineTo(sx + Math.cos(a - 0.07) * len, y + Math.sin(a - 0.07) * len * 0.42);
-    ctx.lineTo(sx + Math.cos(a + 0.07) * len, y + Math.sin(a + 0.07) * len * 0.42);
+    ctx.lineTo(sx + Math.cos(a - 0.11) * len, y + Math.sin(a - 0.11) * len * 0.42);
+    ctx.lineTo(sx + Math.cos(a + 0.11) * len, y + Math.sin(a + 0.11) * len * 0.42);
     ctx.closePath();
     ctx.fill();
   }
@@ -340,20 +340,20 @@ export function drawBeaconBeam(ctx, sx, sy, zoom, time, lightLevel, kind) {
 
 // Rotating lighthouse beam, drawn under the tower in the world pass.
 export function drawLighthouseBeam(ctx, sx, sy, zoom, time, lit, lightLevel) {
-  if (!lit || lightLevel < 0.12) return;
-  const y = sy - 168 * zoom;
+  if (!lit || lightLevel < 0.05) return;
+  const y = sy - 168 * zoom * 1.16;
   const angle = time * 0.35;
   for (const flip of [0, Math.PI]) {
     const a = angle + flip;
     const len = 620 * zoom;
     const grad = ctx.createLinearGradient(sx, y, sx + Math.cos(a) * len, y + Math.sin(a) * len * 0.42);
-    grad.addColorStop(0, `rgba(255,226,150,${0.34 * lightLevel})`);
+    grad.addColorStop(0, `rgba(255,226,150,${0.48 + 0.45 * lightLevel})`);
     grad.addColorStop(1, 'rgba(255,226,150,0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.moveTo(sx, y);
-    ctx.lineTo(sx + Math.cos(a - 0.055) * len, y + Math.sin(a - 0.055) * len * 0.42);
-    ctx.lineTo(sx + Math.cos(a + 0.055) * len, y + Math.sin(a + 0.055) * len * 0.42);
+    ctx.lineTo(sx + Math.cos(a - 0.115) * len, y + Math.sin(a - 0.115) * len * 0.42);
+    ctx.lineTo(sx + Math.cos(a + 0.115) * len, y + Math.sin(a + 0.115) * len * 0.42);
     ctx.closePath();
     ctx.fill();
   }

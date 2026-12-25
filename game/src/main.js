@@ -95,7 +95,8 @@ function applyShotState(name) {
   if (name === 'cover') {
     state.quest.lit.add('lighthouse');
     state.quest.targetId = 'windmill';
-    state.dayProgress = 0.79;
+    state.dayProgress = 0.845;
+    state.time = 17.1;
     // Whole lighthouse on the left, windmill clear of the minimap on the
     // right, courier big and central on the village road, harbor and the
     // parked sail-cart along the bottom. Zoom 0.68 at camera (1880, 2060)
@@ -105,7 +106,7 @@ function applyShotState(name) {
     state.courier.speedNow = 240;
     state.cameraFocus = { x: 1880, y: 2060 };
     state.camera.x = 1880; state.camera.y = 2060;
-    state.zoomOverride = 0.68;
+    state.zoomOverride = 0.70;
     state.elapsed = 135;
     state.quest.shards = 3;
     showToast(state.quest, 'Barleycorn Village',
@@ -138,19 +139,19 @@ function applyShotState(name) {
     place(cart.x, cart.y, cart.angle);
     state.cameraFocus = { x: cart.x + 130, y: cart.y - 60 };
     state.camera.x = cart.x + 130; state.camera.y = cart.y - 90;
-    state.zoomOverride = 0.86;
+    state.zoomOverride = 0.95;
     state.elapsed = 105;
     state.quest.shards = 9;
   } else if (name === 'vista') {
     for (const id of ['lighthouse', 'windmill', 'arch', 'cliff']) state.quest.lit.add(id);
     state.quest.targetId = 'shrine';
-    state.dayProgress = 0.965;
+    state.dayProgress = 0.905;
     place(1575, 795, -2.25);
     state.courier.walkPhase = 4.0;
     state.courier.speedNow = 150;
     state.cameraFocus = { x: 1505, y: 720 };
-    state.camera.x = 1505; state.camera.y = 690;
-    state.zoomOverride = 0.86;
+    state.camera.x = 1505; state.camera.y = 660;
+    state.zoomOverride = 0.74;
     state.elapsed = 168;
     state.quest.shards = 14;
     for (let i = 0; i < 70; i++) {

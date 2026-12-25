@@ -25,40 +25,42 @@ function panel(ctx, x, y, w, h, radius = 14) {
 // Top-left commission card: current task, distance, beacon pips.
 export function drawQuestPanel(ctx, state) {
   const { quest, target } = state;
-  panel(ctx, 20, 20, 356, 150);
+  panel(ctx, 20, 20, 396, 168);
   ctx.textAlign = 'left';
   ctx.fillStyle = '#f6e8c8';
-  ctx.font = '700 21px Georgia, serif';
-  ctx.fillText('The Saltwind Atlas', 40, 50);
+  ctx.font = '700 24px Georgia, serif';
+  ctx.fillText('The Saltwind Atlas', 40, 52);
   ctx.font = 'italic 14.5px Georgia, serif';
   ctx.fillStyle = 'rgba(246,232,200,0.82)';
   if (quest.won) {
     ctx.fillText('All five beacons burn bright. The fleet is safe!', 40, 76);
   } else if (target) {
-    ctx.fillText(`Relight ${target.beacon.name}`, 40, 74);
-    ctx.font = '600 15px Georgia, serif';
+    ctx.font = '700 17.5px Georgia, serif';
     ctx.fillStyle = '#ffd977';
-    ctx.fillText(`${formatDistance(target.distance)} away`, 40, 96);
+    ctx.fillText(`Light the 5 beacons — ${target.beacon.name}`, 40, 80);
+    ctx.font = '700 17px Georgia, serif';
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fillText(`${formatDistance(target.distance)} away · before nightfall`, 40, 104);
     ctx.font = 'italic 13.5px Georgia, serif';
     ctx.fillStyle = 'rgba(246,232,200,0.72)';
-    ctx.fillText(target.beacon.blurb, 40, 116);
+    ctx.fillText(target.beacon.blurb, 40, 124);
   }
   // Beacon pips along the bottom of the card.
   BEACONS.forEach((beacon, i) => {
-    const x = 52 + i * 42, y = 142;
+    const x = 56 + i * 47, y = 152;
     const isTarget = target && target.beacon.id === beacon.id;
     if (isTarget) {
       ctx.strokeStyle = '#ffd977';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(x, y - 2, 15 + Math.sin(state.time * 4) * 1.6, 0, Math.PI * 2);
+      ctx.arc(x, y - 2, 17 + Math.sin(state.time * 4) * 1.6, 0, Math.PI * 2);
       ctx.stroke();
     }
-    drawBeaconMarker(ctx, x, y, 9, quest.lit.has(beacon.id));
+    drawBeaconMarker(ctx, x, y, 11, quest.lit.has(beacon.id));
   });
-  ctx.font = '600 14px Georgia, serif';
+  ctx.font = '700 16px Georgia, serif';
   ctx.fillStyle = '#f6e8c8';
-  ctx.fillText(`${quest.lit.size} / 5 lit`, 272, 148);
+  ctx.fillText(`${quest.lit.size} / 5 lit`, 310, 158);
 }
 
 // Compass ribbon across the top centre, turning with the courier's facing.

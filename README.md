@@ -5,7 +5,8 @@
 [![reward](https://make.fun/badge/best-open-world-game-20261224-0000/trueh880-cmd/saltwind-atlas/reward.svg)](https://make.fun/c/best-open-world-game-20261224-0000)
 
 An original open-world game in the browser, built for make.fun's
-"best open world game" bounty.
+"best open world game" bounty:
+[make.fun/bounty/best-open-world-game-20261224-0000](https://make.fun/bounty/best-open-world-game-20261224-0000).
 
 You are the lantern-courier of Saltwind Isle. Five beacons have gone dark —
 Gullcry Lighthouse, Barleycorn Windmill, The Whispering Arch, Stormperch

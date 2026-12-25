@@ -96,20 +96,6 @@ export function drawWorld(ctx, state) {
   drawWaypoint(ctx, state);
   drawWindShards(ctx, state);
 
-  // Lit beacons throw beams at dusk, under the standing things.
-  for (const beacon of BEACONS) {
-    if (!state.quest.lit.has(beacon.id)) continue;
-    if (!isOnScreen(camera, beacon.x, beacon.y, 760)) continue;
-    const p = worldToScreen(camera, beacon.x, beacon.y);
-    if (beacon.kind === 'lighthouse') {
-      drawLighthouseBeam(ctx, p.x, p.y, camera.zoom, state.time,
-        true, state.light.lightLevel);
-    } else {
-      drawBeaconBeam(ctx, p.x, p.y, camera.zoom, state.time,
-        state.light.lightLevel, beacon.kind);
-    }
-  }
-
   // Everything that stands, sorted by its feet so depth reads correctly.
   const drawables = [];
   for (const item of state.scenery) {
@@ -193,6 +179,21 @@ export function drawWorld(ctx, state) {
   drawables.sort((a, b) => a.y - b.y);
   for (const d of drawables) d.draw();
 
+  // Lit beacons throw beams at dusk, sweeping over the standing things.
+  for (const beacon of BEACONS) {
+    if (!state.quest.lit.has(beacon.id)) continue;
+    if (!isOnScreen(camera, beacon.x, beacon.y, 760)) continue;
+    const p = worldToScreen(camera, beacon.x, beacon.y);
+    if (beacon.kind === 'lighthouse') {
+      drawLighthouseBeam(ctx, p.x, p.y, camera.zoom, state.time,
+        true, state.light.lightLevel);
+    } else {
+      drawBeaconBeam(ctx, p.x, p.y, camera.zoom, state.time,
+        state.light.lightLevel, beacon.kind);
+    }
+  }
+
+
   drawParticles(ctx, state);
   drawBirdFlock(ctx, state);
   drawCloudShadows(ctx, state);
@@ -207,7 +208,7 @@ function drawBeaconNamePlate(ctx, state, beacon, p) {
   const isTarget = state.target && state.target.beacon.id === beacon.id;
   if (!near && !isTarget) return;
   const label = beacon.name + (state.quest.lit.has(beacon.id) ? ' · lit' : '');
-  ctx.font = '700 16px Georgia, serif';
+  ctx.font = '700 18px Georgia, serif';
   const w = ctx.measureText(label).width + 30;
   const y = p.y - (beaconLampHeight(beacon.kind) + 44) * state.camera.zoom;
   ctx.fillStyle = 'rgba(26,40,48,0.78)';
@@ -316,16 +317,16 @@ function drawQuestRoute(ctx, state) {
   // A dark underlay first, so the golden dashes read on pale road and
   // bright grass alike, even shrunk to thumbnail size.
   ctx.lineCap = 'round';
-  ctx.setLineDash([15 * camera.zoom, 13 * camera.zoom]);
+  ctx.setLineDash([16 * camera.zoom, 11 * camera.zoom]);
   ctx.lineDashOffset = -state.time * 46 * camera.zoom;
-  ctx.strokeStyle = 'rgba(96,64,20,0.45)';
-  ctx.lineWidth = 8.5 * camera.zoom;
+  ctx.strokeStyle = 'rgba(80,48,14,0.55)';
+  ctx.lineWidth = 10 * camera.zoom;
   ctx.beginPath();
   ctx.moveTo(from.x, from.y - 6 * camera.zoom);
   ctx.quadraticCurveTo(midX, midY, to.x, to.y - 10 * camera.zoom);
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,217,119,0.96)';
-  ctx.lineWidth = 5 * camera.zoom;
+  ctx.strokeStyle = 'rgba(255,224,130,0.98)';
+  ctx.lineWidth = 6 * camera.zoom;
   ctx.beginPath();
   ctx.moveTo(from.x, from.y - 6 * camera.zoom);
   ctx.quadraticCurveTo(midX, midY, to.x, to.y - 10 * camera.zoom);
@@ -486,8 +487,19 @@ function drawCloudShadows(ctx, state) {
 function drawDaylightGrade(ctx, state) {
   const { viewW, viewH } = state.camera;
   const { lightLevel, golden } = state.light;
+  // Warm saturation lift at all hours, so biomes separate clearly.
+  ctx.globalCompositeOperation = 'soft-light';
+  ctx.fillStyle = 'rgba(255,176,102,0.38)';
+  ctx.fillRect(0, 0, viewW, viewH);
+  ctx.globalCompositeOperation = 'source-over';
   if (golden > 0.03) {
-    ctx.fillStyle = `rgba(255,166,88,${golden * 0.16})`;
+    ctx.fillStyle = `rgba(255,158,72,${golden * 0.18})`;
+    ctx.fillRect(0, 0, viewW, viewH);
+    const sunGlow = ctx.createRadialGradient(
+      viewW * 0.16, viewH * 0.1, 0, viewW * 0.16, viewH * 0.1, viewW * 0.75);
+    sunGlow.addColorStop(0, `rgba(255,196,110,${golden * 0.30})`);
+    sunGlow.addColorStop(1, 'rgba(255,196,110,0)');
+    ctx.fillStyle = sunGlow;
     ctx.fillRect(0, 0, viewW, viewH);
   }
   if (lightLevel > 0.03) {
@@ -511,7 +523,7 @@ function drawDaylightGrade(ctx, state) {
     viewW / 2, viewH / 2, Math.min(viewW, viewH) * 0.52,
     viewW / 2, viewH / 2, Math.max(viewW, viewH) * 0.78);
   vignette.addColorStop(0, 'rgba(10,20,26,0)');
-  vignette.addColorStop(1, 'rgba(10,20,26,0.30)');
+  vignette.addColorStop(1, 'rgba(10,20,26,0.38)');
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, viewW, viewH);
 }

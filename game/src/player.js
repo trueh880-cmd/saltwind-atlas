@@ -53,7 +53,7 @@ export function updateCourier(courier, input, dt) {
 // The courier, drawn big and readable — about 70 screen pixels tall at
 // cover zoom — so the character reads at a glance even in a thumbnail.
 export function drawCourier(ctx, courier, sx, sy, zoom, time, lightLevel) {
-  const s = zoom * 1.30;
+  const s = zoom * 1.44;
   const bob = Math.abs(Math.sin(courier.walkPhase)) * 3.4 * s
     * clamp(courier.speedNow / 260, 0, 1);
   const flip = Math.cos(courier.facing) < 0 ? -1 : 1;
@@ -66,7 +66,7 @@ export function drawCourier(ctx, courier, sx, sy, zoom, time, lightLevel) {
   ctx.fill();
   const poolR = (58 + lightLevel * 70) * s;
   const pool = ctx.createRadialGradient(sx, sy - 18 * s, 0, sx, sy - 18 * s, poolR);
-  pool.addColorStop(0, `rgba(255,205,110,${0.20 + lightLevel * 0.30})`);
+  pool.addColorStop(0, `rgba(255,205,110,${0.30 + lightLevel * 0.34})`);
   pool.addColorStop(1, 'rgba(255,205,110,0)');
   ctx.fillStyle = pool;
   ctx.beginPath();
