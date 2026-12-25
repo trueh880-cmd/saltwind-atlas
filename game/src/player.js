@@ -53,7 +53,7 @@ export function updateCourier(courier, input, dt) {
 // The courier, drawn big and readable — about 70 screen pixels tall at
 // cover zoom — so the character reads at a glance even in a thumbnail.
 export function drawCourier(ctx, courier, sx, sy, zoom, time, lightLevel) {
-  const s = zoom * 1.44;
+  const s = zoom * 1.58;
   const bob = Math.abs(Math.sin(courier.walkPhase)) * 3.4 * s
     * clamp(courier.speedNow / 260, 0, 1);
   const flip = Math.cos(courier.facing) < 0 ? -1 : 1;

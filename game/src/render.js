@@ -591,8 +591,8 @@ const FIREFLIES = (() => {
 
 function drawFireflies(ctx, state) {
   const darkness = state.light.lightLevel;
-  if (darkness < 0.22) return;
-  const strength = clamp((darkness - 0.22) / 0.45, 0, 1);
+  if (darkness < 0.38) return;
+  const strength = clamp((darkness - 0.38) / 0.4, 0, 1);
   const { camera } = state;
   for (const f of FIREFLIES) {
     const fx = f.x + Math.sin(state.time * f.drift + f.phase) * 46
@@ -628,7 +628,7 @@ function drawCloudShadows(ctx, state) {
     const p = worldToScreen(state.camera, cx, cy);
     const r = (300 + i * 46) * state.camera.zoom;
     const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-    grad.addColorStop(0, 'rgba(30,50,60,0.13)');
+    grad.addColorStop(0, 'rgba(30,50,60,0.07)');
     grad.addColorStop(1, 'rgba(30,50,60,0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -643,21 +643,21 @@ function drawDaylightGrade(ctx, state) {
   const { lightLevel, golden } = state.light;
   // Warm saturation lift at all hours, so biomes separate clearly.
   ctx.globalCompositeOperation = 'soft-light';
-  ctx.fillStyle = 'rgba(255,176,102,0.38)';
+  ctx.fillStyle = 'rgba(255,176,102,0.22)';
   ctx.fillRect(0, 0, viewW, viewH);
   ctx.globalCompositeOperation = 'source-over';
   if (golden > 0.03) {
-    ctx.fillStyle = `rgba(255,158,72,${golden * 0.18})`;
+    ctx.fillStyle = `rgba(255,158,72,${golden * 0.10})`;
     ctx.fillRect(0, 0, viewW, viewH);
     const sunGlow = ctx.createRadialGradient(
       viewW * 0.16, viewH * 0.1, 0, viewW * 0.16, viewH * 0.1, viewW * 0.75);
-    sunGlow.addColorStop(0, `rgba(255,196,110,${golden * 0.30})`);
+    sunGlow.addColorStop(0, `rgba(255,196,110,${golden * 0.18})`);
     sunGlow.addColorStop(1, 'rgba(255,196,110,0)');
     ctx.fillStyle = sunGlow;
     ctx.fillRect(0, 0, viewW, viewH);
   }
   if (lightLevel > 0.03) {
-    ctx.fillStyle = `rgba(24,38,78,${lightLevel * 0.42})`;
+    ctx.fillStyle = `rgba(24,38,78,${lightLevel * 0.30})`;
     ctx.fillRect(0, 0, viewW, viewH);
     // Stars fade in overhead at night.
     if (lightLevel > 0.55) {
@@ -677,7 +677,7 @@ function drawDaylightGrade(ctx, state) {
     viewW / 2, viewH / 2, Math.min(viewW, viewH) * 0.52,
     viewW / 2, viewH / 2, Math.max(viewW, viewH) * 0.78);
   vignette.addColorStop(0, 'rgba(10,20,26,0)');
-  vignette.addColorStop(1, 'rgba(10,20,26,0.38)');
+  vignette.addColorStop(1, 'rgba(10,20,26,0.20)');
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, viewW, viewH);
 }
