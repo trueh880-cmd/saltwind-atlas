@@ -137,15 +137,15 @@ function applyShotState(name) {
     }
     state.courier.inCart = cart;
     place(cart.x, cart.y, cart.angle);
-    state.cameraFocus = { x: cart.x + 130, y: cart.y - 60 };
-    state.camera.x = cart.x + 130; state.camera.y = cart.y - 90;
+    state.cameraFocus = { x: cart.x + 170, y: cart.y - 135 };
+    state.camera.x = cart.x + 170; state.camera.y = cart.y - 135;
     state.zoomOverride = 0.95;
     state.elapsed = 105;
     state.quest.shards = 9;
   } else if (name === 'vista') {
     for (const id of ['lighthouse', 'windmill', 'arch', 'cliff']) state.quest.lit.add(id);
     state.quest.targetId = 'shrine';
-    state.dayProgress = 0.905;
+    state.dayProgress = 0.93;
     place(1575, 795, -2.25);
     state.courier.walkPhase = 4.0;
     state.courier.speedNow = 150;

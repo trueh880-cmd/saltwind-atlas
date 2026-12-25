@@ -110,7 +110,8 @@ export function drawWorld(ctx, state) {
     if (!isOnScreen(camera, hx, hy, 240)) return;
     drawables.push({ y: hy + 6, draw: () => {
       const p = worldToScreen(camera, hx, hy);
-      drawHouse(ctx, p.x, p.y, camera.zoom * (0.92 + (i % 3) * 0.09), hue, state.time + i);
+      drawHouse(ctx, p.x, p.y, camera.zoom * (0.92 + (i % 3) * 0.09), hue,
+        state.time + i, i, state.light.lightLevel);
     } });
   });
   for (const beacon of BEACONS) {
@@ -196,10 +197,12 @@ export function drawWorld(ctx, state) {
 
   drawParticles(ctx, state);
   drawBirdFlock(ctx, state);
+  drawSeagulls(ctx, state);
   drawCloudShadows(ctx, state);
   ctx.restore();
 
   drawDaylightGrade(ctx, state);
+  drawFireflies(ctx, state);
 }
 
 // Name plate floating over a beacon when the courier is near or it is the target.
@@ -210,7 +213,9 @@ function drawBeaconNamePlate(ctx, state, beacon, p) {
   const label = beacon.name + (state.quest.lit.has(beacon.id) ? ' · lit' : '');
   ctx.font = '700 18px Georgia, serif';
   const w = ctx.measureText(label).width + 30;
-  const y = p.y - (beaconLampHeight(beacon.kind) + 44) * state.camera.zoom;
+  // The shrine gate towers over its lantern, so its plate rides higher.
+  const plateLift = beacon.kind === 'shrine' ? 178 : beacon.kind === 'arch' ? 195 : 44;
+  const y = p.y - (beaconLampHeight(beacon.kind) + plateLift) * state.camera.zoom;
   ctx.fillStyle = 'rgba(26,40,48,0.78)';
   ctx.beginPath();
   ctx.roundRect(p.x - w / 2, y - 17, w, 30, 15);
@@ -463,6 +468,155 @@ function drawBirdFlock(ctx, state) {
     ctx.quadraticCurveTo(p.x - 4 * s, p.y - 5 * s, p.x, p.y);
     ctx.quadraticCurveTo(p.x + 4 * s, p.y - 5 * s, p.x + 13 * s, p.y + flap * s);
     ctx.stroke();
+  }
+}
+
+// Seagulls wheeling over the harbor, lighthouse point and cove: white
+// bodies, grey wingtips, orange beaks, flapping then gliding in turns.
+const SEAGULLS = (() => {
+  const rand = makeSeededRandom(60321);
+  // A small coastal flock only — harbor, lighthouse point and the east
+  // cove — so no frame is scattered with birds.
+  const anchors = [
+    [1450, 2420], [1120, 2280], [2860, 2400], [3380, 1280],
+  ];
+  const gulls = [];
+  for (let i = 0; i < 8; i++) {
+    const [ax, ay] = anchors[i % anchors.length];
+    gulls.push({
+      ax: ax + (rand() - 0.5) * 180, ay: ay + (rand() - 0.5) * 130,
+      radius: 70 + rand() * 110, speed: (0.14 + rand() * 0.13) * (rand() > 0.5 ? 1 : -1),
+      phase: rand() * Math.PI * 2, size: 0.60 + rand() * 0.22,
+      flapPhase: rand() * Math.PI * 2,
+    });
+  }
+  return gulls;
+})();
+
+function drawSeagulls(ctx, state) {
+  const { camera } = state;
+  for (const g of SEAGULLS) {
+    const a = state.time * g.speed + g.phase;
+    const gx = g.ax + Math.cos(a) * g.radius;
+    const gy = g.ay + Math.sin(a) * g.radius * 0.52
+      + Math.sin(state.time * 0.9 + g.flapPhase) * 14;
+    if (!isOnScreen(camera, gx, gy, 110)) continue;
+    const p = worldToScreen(camera, gx, gy);
+    const s = camera.zoom * g.size;
+    const heading = Math.cos(a) * Math.sign(g.speed) >= 0 ? 1 : -1;
+    // Flap in bursts, then glide with wings held in a shallow V.
+    const glide = Math.sin(state.time * 0.55 + g.flapPhase * 3) > 0.25;
+    const flap = glide ? 0.32 : Math.sin(state.time * 8.5 + g.flapPhase) * 0.85;
+    // Soft shadow far below sells the height.
+    ctx.fillStyle = 'rgba(24,36,30,0.11)';
+    ctx.beginPath();
+    ctx.ellipse(p.x + 16 * s, p.y + 64 * s, 15 * s, 4.6 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(heading, 1);
+    ctx.rotate(Math.sin(a) * 0.12 * Math.sign(g.speed));
+    // Far wing, body, near wing, tail fan, head and beak.
+    ctx.fillStyle = '#c8d4dc';
+    ctx.beginPath();
+    ctx.moveTo(-2 * s, -2 * s);
+    ctx.quadraticCurveTo(-14 * s, (-13 - flap * 13) * s, -27 * s, (-7 - flap * 20) * s);
+    ctx.quadraticCurveTo(-13 * s, (-3 - flap * 6) * s, 1 * s, 1 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#dfe7ec';
+    ctx.beginPath();
+    ctx.moveTo(-11 * s, 0);
+    ctx.lineTo(-21 * s, -4.6 * s);
+    ctx.lineTo(-20 * s, 2.6 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fbfcfd';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 14.5 * s, 6 * s, -0.06, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#eef3f6';
+    ctx.beginPath();
+    ctx.moveTo(1 * s, -3 * s);
+    ctx.quadraticCurveTo(-8 * s, (-19 - flap * 15) * s, -23 * s, (-15 - flap * 24) * s);
+    ctx.quadraticCurveTo(-9 * s, (-7 - flap * 8) * s, 6 * s, 1 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#9fb2be'; // grey wingtip
+    ctx.beginPath();
+    ctx.moveTo(-17 * s, (-12.4 - flap * 19) * s);
+    ctx.quadraticCurveTo(-21 * s, (-14.4 - flap * 22.6) * s, -23 * s, (-15 - flap * 24) * s);
+    ctx.quadraticCurveTo(-15 * s, (-9.6 - flap * 13) * s, -12.4 * s, (-8.6 - flap * 10.6) * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fbfcfd';
+    ctx.beginPath();
+    ctx.arc(13.5 * s, -3.6 * s, 5 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f0a83e';
+    ctx.beginPath();
+    ctx.moveTo(17.6 * s, -4.6 * s);
+    ctx.lineTo(25 * s, -2.8 * s);
+    ctx.lineTo(17.6 * s, -1.4 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#33302e';
+    ctx.beginPath();
+    ctx.arc(14.8 * s, -4.8 * s, 1.15 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// Fireflies: seeded drifting motes over meadow, forest edge and village
+// gardens that fade in as darkness grows and blink on their own clocks.
+// Drawn after the daylight grade so they glow through the dusk.
+const FIREFLIES = (() => {
+  const rand = makeSeededRandom(918273);
+  const spots = [
+    [2050, 2050], [2250, 1900], [1700, 2300], [1200, 1350], [1500, 800],
+    [2600, 1750], [1950, 1650], [1450, 2050], [2850, 2350], [1100, 1900],
+  ];
+  const flies = [];
+  for (let i = 0; i < 150; i++) {
+    const [sx, sy] = spots[i % spots.length];
+    flies.push({
+      x: sx + (rand() - 0.5) * 760, y: sy + (rand() - 0.5) * 520,
+      phase: rand() * Math.PI * 2, blink: 0.5 + rand() * 0.9,
+      drift: 0.24 + rand() * 0.4, size: 0.7 + rand() * 0.9,
+    });
+  }
+  return flies;
+})();
+
+function drawFireflies(ctx, state) {
+  const darkness = state.light.lightLevel;
+  if (darkness < 0.22) return;
+  const strength = clamp((darkness - 0.22) / 0.45, 0, 1);
+  const { camera } = state;
+  for (const f of FIREFLIES) {
+    const fx = f.x + Math.sin(state.time * f.drift + f.phase) * 46
+      + Math.sin(state.time * 0.37 + f.phase * 2.7) * 22;
+    const fy = f.y + Math.cos(state.time * f.drift * 0.83 + f.phase) * 30
+      - 26 - Math.sin(state.time * 0.8 + f.phase) * 9;
+    if (!isOnScreen(camera, fx, fy, 60)) continue;
+    const blink = Math.pow(0.5 + 0.5 * Math.sin(state.time * f.blink * 2.4 + f.phase * 5), 2);
+    if (blink < 0.04) continue;
+    const p = worldToScreen(camera, fx, fy);
+    const s = camera.zoom * f.size;
+    const alpha = strength * blink;
+    const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 17 * s);
+    glow.addColorStop(0, `rgba(255,240,170,${0.75 * alpha})`);
+    glow.addColorStop(0.4, `rgba(240,230,140,${0.32 * alpha})`);
+    glow.addColorStop(1, 'rgba(240,230,140,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 17 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = `rgba(255,252,220,${0.95 * alpha})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 2.5 * s, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 
