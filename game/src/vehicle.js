@@ -3,6 +3,7 @@
 
 import { clamp } from './world-data.js';
 import { isWalkable, distanceToRoad, biomeAt } from './terrain.js';
+import { drawRidingFox } from './player.js';
 
 export function createSailCart(spawn) {
   return {
@@ -56,6 +57,30 @@ export function updateSailCart(cart, input, dt, time) {
 }
 
 export function drawCartDust(ctx, cart, camera, zoom) {
+  // Wind streaks streaming past the sail at speed, so a still frame
+  // still reads as motion.
+  const speedFrac = clamp(Math.abs(cart.speed) / CART_TOP_SPEED, 0, 1);
+  if (speedFrac > 0.35) {
+    const cx = (cart.x - camera.x) * zoom + camera.viewW / 2;
+    const cy = (cart.y - camera.y) * zoom + camera.viewH / 2;
+    const back = cart.angle + Math.PI;
+    ctx.strokeStyle = `rgba(253,246,227,${0.16 + speedFrac * 0.3})`;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 9; i++) {
+      const side = (i - 4) * 17 * zoom;
+      const phase = (i * 37) % 90;
+      const len = (46 + speedFrac * 95) * zoom;
+      const ox = cx + Math.cos(back + Math.PI / 2) * side
+        + Math.cos(back) * (30 + phase) * zoom;
+      const oy = cy + Math.sin(back + Math.PI / 2) * side
+        + Math.sin(back) * (30 + phase) * zoom - 34 * zoom;
+      ctx.lineWidth = (1.6 + (i % 3)) * zoom;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.lineTo(ox + Math.cos(back) * len, oy + Math.sin(back) * len);
+      ctx.stroke();
+    }
+  }
   for (const puff of cart.dustTrail) {
     const sx = (puff.x - camera.x) * zoom + camera.viewW / 2;
     const sy = (puff.y - camera.y) * zoom + camera.viewH / 2;
@@ -69,7 +94,7 @@ export function drawCartDust(ctx, cart, camera, zoom) {
 // The cart seen from a three-quarter top view, sail bellied by the wind.
 // When occupied, the courier rides in it, scarf streaming.
 export function drawSailCart(ctx, cart, sx, sy, zoom, time, courierRiding) {
-  const s = zoom * 1.18;
+  const s = zoom * 1.34;
   ctx.fillStyle = 'rgba(24,36,30,0.30)';
   ctx.beginPath();
   ctx.ellipse(sx + 8 * s, sy + 8 * s, 46 * s, 15 * s, cart.angle * 0.12, 0, Math.PI * 2);
@@ -139,7 +164,11 @@ export function drawSailCart(ctx, cart, sx, sy, zoom, time, courierRiding) {
   ctx.arc(24 * s, -12 * s, 6 * s, 0, Math.PI * 2);
   ctx.fill();
 
-  if (courierRiding) drawRidingCourier(ctx, s, time, cart.speed);
+  if (courierRiding) {
+    drawRidingCourier(ctx, s, time, cart.speed);
+    // The fox rides the fore-deck, clear of the sail's foot.
+    drawRidingFox(ctx, s, time, cart.speed);
+  }
 
   // Mast and the big cream sail, drawn last so it towers over the cart.
   ctx.strokeStyle = '#6b4a30';

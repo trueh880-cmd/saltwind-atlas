@@ -333,6 +333,186 @@ export function drawCourier(ctx, courier, sx, sy, zoom, time, lightLevel) {
   ctx.restore();
 }
 
+// The shrine fox, who has adopted the courier: trots at her heel on
+// foot, rides the sail-cart's fore-deck at speed, ears up, brush tail
+// streaming. One living companion no other entry's cover can match.
+export function createFoxCompanion(start) {
+  return {
+    kind: 'fox', phase: 2.2,
+    x: start.x - 64, y: start.y + 42,
+    vx: 0, vy: 0, facing: start.facing,
+    moving: false, riding: false, speedNow: 0,
+  };
+}
+
+// Follow a heel-and-side station behind the courier; hurry when left
+// behind, and if the gap ever grows absurd (a long cart run taken
+// without her) she slips through the grass and reappears at heel.
+export function updateFoxCompanion(fox, courier, dt, time) {
+  if (courier.inCart) {
+    fox.riding = true;
+    fox.x = courier.x;
+    fox.y = courier.y;
+    fox.facing = courier.facing;
+    fox.moving = false;
+    fox.speedNow = courier.speedNow;
+    return;
+  }
+  const wasRiding = fox.riding;
+  fox.riding = false;
+  const back = courier.facing + Math.PI;
+  const side = courier.facing + Math.PI / 2;
+  const idleSway = Math.sin(time * 0.7) * 10;
+  const tx = courier.x + Math.cos(back) * 72 + Math.cos(side) * (46 + idleSway);
+  const ty = courier.y + Math.sin(back) * 72 + Math.sin(side) * (46 + idleSway);
+  const dist = Math.hypot(tx - fox.x, ty - fox.y);
+  if (wasRiding || dist > 520) {
+    fox.x = tx; fox.y = ty;
+    fox.vx = 0; fox.vy = 0;
+  } else if (dist > 14) {
+    const speed = Math.min(150 + dist * 2.6, 720);
+    const vx = (tx - fox.x) / dist * speed;
+    const vy = (ty - fox.y) / dist * speed;
+    fox.vx += (vx - fox.vx) * Math.min(1, dt * 6);
+    fox.vy += (vy - fox.vy) * Math.min(1, dt * 6);
+    fox.x += fox.vx * dt;
+    fox.y += fox.vy * dt;
+  } else {
+    fox.vx *= Math.max(0, 1 - dt * 6);
+    fox.vy *= Math.max(0, 1 - dt * 6);
+    fox.x += fox.vx * dt;
+    fox.y += fox.vy * dt;
+  }
+  fox.speedNow = Math.hypot(fox.vx, fox.vy);
+  fox.moving = fox.speedNow > 26;
+  if (fox.moving) fox.facing = Math.atan2(fox.vy, fox.vx);
+  else fox.facing = courier.facing;
+}
+
+// The companion drawn a touch larger than the wild critters, with a
+// teal neckerchief matching the courier's cloak so the pair reads as
+// a pair even in a thumbnail.
+export function drawFoxCompanion(ctx, fox, sx, sy, zoom, time) {
+  drawCritter(ctx, fox, sx, sy, zoom * 1.28, time);
+  const s = zoom * 1.28;
+  const flip = Math.cos(fox.facing ?? 0) < 0 ? -1 : 1;
+  const bob = fox.moving ? Math.abs(Math.sin(time * 7 + fox.phase)) * 2.4 * s : 0;
+  ctx.save();
+  ctx.translate(sx, sy - bob);
+  ctx.scale(flip, 1);
+  ctx.fillStyle = '#1f6f6b';
+  ctx.beginPath();
+  ctx.moveTo(11 * s, -27 * s);
+  ctx.lineTo(23 * s, -24 * s);
+  ctx.lineTo(16 * s, -13 * s);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#e86a4e';
+  ctx.beginPath();
+  ctx.arc(16.5 * s, -24.5 * s, 2.4 * s, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// The fox seated on the sail-cart's fore-deck, drawn in cart space:
+// haunches down, front paws together, ears pricked into the wind and
+// the brush tail curled around her side, white tip showing.
+export function drawRidingFox(ctx, s, time, speed) {
+  const stream = clamp(Math.abs(speed) / 640, 0, 1);
+  const earTwitch = Math.sin(time * 3.1) * 0.05;
+  ctx.save();
+  ctx.translate(33 * s, 18 * s);
+  ctx.scale(1.24, 1.24);
+  // Tail curled around the haunch, tip flicking in the slipstream.
+  ctx.fillStyle = '#d96f32';
+  ctx.beginPath();
+  ctx.ellipse(-9 * s, 3 * s, 14 * s, 6.5 * s, 0.35 + stream * 0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fdf6ea';
+  ctx.beginPath();
+  ctx.ellipse(-19 * s - stream * 5 * s, 6 * s, 6.5 * s, 4.6 * s, 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  // Seated body and pale chest.
+  ctx.fillStyle = '#e07f3a';
+  ctx.beginPath();
+  ctx.ellipse(0, -6 * s, 10.5 * s, 12.5 * s, -0.12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f6e3c8';
+  ctx.beginPath();
+  ctx.ellipse(4.5 * s, -4 * s, 6 * s, 9.5 * s, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+  // Front legs straight down, dark paws side by side.
+  ctx.strokeStyle = '#8a4a26';
+  ctx.lineWidth = 3.4 * s;
+  ctx.lineCap = 'round';
+  for (const lx of [3.5, 8]) {
+    ctx.beginPath();
+    ctx.moveTo(lx * s, -2 * s);
+    ctx.lineTo(lx * s, 7.5 * s);
+    ctx.stroke();
+  }
+  // Head, tall ears leaned into the wind, narrow muzzle.
+  ctx.fillStyle = '#e07f3a';
+  for (const ex of [-3, 4]) {
+    ctx.save();
+    ctx.translate(ex * s, -24 * s);
+    ctx.rotate(-stream * 0.22 + earTwitch);
+    ctx.beginPath();
+    ctx.moveTo(-3.6 * s, 2 * s);
+    ctx.lineTo(0, -13 * s);
+    ctx.lineTo(4.4 * s, 1.5 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#7a3c1e';
+    ctx.beginPath();
+    ctx.moveTo(-1.4 * s, 0);
+    ctx.lineTo(0, -8.5 * s);
+    ctx.lineTo(2.2 * s, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#e07f3a';
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.ellipse(2 * s, -19 * s, 9 * s, 7.6 * s, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fdf6ea';
+  ctx.beginPath();
+  ctx.moveTo(6 * s, -16.5 * s);
+  ctx.quadraticCurveTo(16 * s, -15.5 * s, 17 * s, -12.5 * s);
+  ctx.quadraticCurveTo(11 * s, -9.5 * s, 4.5 * s, -11 * s);
+  ctx.quadraticCurveTo(1.5 * s, -14.5 * s, 6 * s, -16.5 * s);
+  ctx.fill();
+  ctx.fillStyle = '#33302e';
+  ctx.beginPath();
+  ctx.ellipse(16.5 * s, -13 * s, 2.1 * s, 1.7 * s, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(6.5 * s, -20 * s, 1.8 * s, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.beginPath();
+  ctx.arc(7.1 * s, -20.6 * s, 0.65 * s, 0, Math.PI * 2);
+  ctx.fill();
+  // Teal neckerchief, knot streaming back.
+  ctx.fillStyle = '#1f6f6b';
+  ctx.beginPath();
+  ctx.moveTo(-5 * s, -13.5 * s);
+  ctx.lineTo(8 * s, -12 * s);
+  ctx.lineTo(1 * s, -3.5 * s);
+  ctx.closePath();
+  ctx.fill();
+  const scarfWave = Math.sin(time * 8) * 2.4 * s;
+  ctx.beginPath();
+  ctx.moveTo(-4 * s, -12 * s);
+  ctx.quadraticCurveTo((-12 - stream * 10) * s, -11 * s + scarfWave,
+    (-17 - stream * 14) * s, -7 * s + scarfWave * 1.4);
+  ctx.quadraticCurveTo((-9 - stream * 6) * s, -6.5 * s, -3 * s, -8 * s);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 // Villagers, sheep and deer that make the island feel lived in.
 export function createCritters() {
   const critters = [];
@@ -356,11 +536,8 @@ export function createCritters() {
       x: 1120 + i * 90, y: 1180 + (i % 2) * 160, phase: i * 3.1, radius: 190,
     });
   }
-  // The shrine fox, who keeps the steps company and trots the snow.
-  critters.push({
-    kind: 'fox', homeX: 1678, homeY: 728, x: 1678, y: 728,
-    phase: 2.2, radius: 62,
-  });
+  // No wild fox here: the shrine fox travels with the courier now
+  // (see createFoxCompanion), so she is never in two places at once.
   return critters;
 }
 

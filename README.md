@@ -11,9 +11,15 @@ An original open-world game in the browser, built for make.fun's
 You are the lantern-courier of Saltwind Isle. Five beacons have gone dark —
 Gullcry Lighthouse, Barleycorn Windmill, The Whispering Arch, Stormperch
 Beacon and Snowcap Shrine — and the fishing fleet needs their light to steer
-home. Cross the whole island on foot or by sail-cart, follow the golden
-route or chart your own, gather wind shards to hold back the sun, and
-relight all five flames before nightfall.
+home. Race the sunset in a sail-cart that tops 58 km/h (speedometer on the
+HUD, dust and wind streaks astern), or cross the island on foot: 5 beacons,
+6 named places and 26 wind shards in one continuous world, with the sunset
+countdown always ticking on the quest panel. The Snowcap Shrine fox has
+adopted you: she trots at your heel on foot and rides the sail-cart's
+fore-deck at speed, teal neckerchief streaming. Every beacon has 2
+charted routes — the golden direct line and the teal scenic line forking
+from your feet — so choose speed or shards and sights, gather shards to
+hold back the sun, and relight all five flames before nightfall.
 
 The island is one continuous world: meadow and barley fields, the Hushpine
 Wood, singing dunes, a working harbor, and a snowcapped shrine, joined by

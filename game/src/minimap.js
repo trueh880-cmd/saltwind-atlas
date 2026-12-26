@@ -42,8 +42,8 @@ export function drawBeaconMarker(ctx, x, y, size, lit, pulse = 0) {
 // Round minimap in the top-right corner: real terrain, beacons, the
 // dashed route to the current target, and the courier as an arrow.
 export function drawMinimap(ctx, state, viewW) {
-  const radius = 96;
-  const cx = viewW - radius - 22, cy = radius + 36;
+  const radius = 126;
+  const cx = viewW - radius - 18, cy = radius + 34;
   const rect = { x: cx - radius, y: cy - radius * (WORLD.height / WORLD.width), w: radius * 2, h: radius * 2 * (WORLD.height / WORLD.width) };
 
   ctx.save();
@@ -70,8 +70,8 @@ export function drawMinimap(ctx, state, viewW) {
     const from = worldToMap(state.courier.x, state.courier.y, rect);
     const to = worldToMap(state.target.beacon.x, state.target.beacon.y, rect);
     ctx.strokeStyle = 'rgba(255,250,230,0.95)';
-    ctx.lineWidth = 2.6;
-    ctx.setLineDash([6, 6]);
+    ctx.lineWidth = 3.2;
+    ctx.setLineDash([7, 7]);
     ctx.lineDashOffset = -state.time * 22;
     ctx.beginPath();
     ctx.moveTo(from.x, from.y);
@@ -83,7 +83,7 @@ export function drawMinimap(ctx, state, viewW) {
   for (const beacon of BEACONS) {
     const p = worldToMap(beacon.x, beacon.y, rect);
     const isTarget = state.target && state.target.beacon.id === beacon.id;
-    drawBeaconMarker(ctx, p.x, p.y, isTarget ? 9 : 7,
+    drawBeaconMarker(ctx, p.x, p.y, isTarget ? 11 : 8.5,
       state.quest.lit.has(beacon.id), isTarget ? Math.sin(state.time * 4) * 0.5 + 0.5 : 0);
   }
 
@@ -96,10 +96,10 @@ export function drawMinimap(ctx, state, viewW) {
   ctx.strokeStyle = '#175a57';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(11, 0);
-  ctx.lineTo(-7, -6.5);
-  ctx.lineTo(-3.5, 0);
-  ctx.lineTo(-7, 6.5);
+  ctx.moveTo(14, 0);
+  ctx.lineTo(-9, -8);
+  ctx.lineTo(-4.5, 0);
+  ctx.lineTo(-9, 8);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
@@ -108,7 +108,7 @@ export function drawMinimap(ctx, state, viewW) {
 
   // North tick and label under the ring.
   ctx.fillStyle = '#f6e8c8';
-  ctx.font = '700 15px Georgia, serif';
+  ctx.font = '700 17px Georgia, serif';
   ctx.textAlign = 'center';
   ctx.fillText('N', cx, cy - radius - 12);
   ctx.beginPath();
@@ -117,7 +117,7 @@ export function drawMinimap(ctx, state, viewW) {
   ctx.lineTo(cx + 5, cy - radius + 2);
   ctx.closePath();
   ctx.fill();
-  ctx.font = 'italic 13px Georgia, serif';
+  ctx.font = 'italic 14.5px Georgia, serif';
   ctx.fillStyle = 'rgba(246,232,200,0.92)';
   ctx.fillText('Saltwind Isle', cx, cy + radius + 24);
 }
@@ -127,8 +127,8 @@ export function drawFullAtlasMap(ctx, state, viewW, viewH) {
   ctx.fillStyle = 'rgba(18,28,36,0.62)';
   ctx.fillRect(0, 0, viewW, viewH);
 
-  const panelW = Math.min(viewW - 90, 1080);
-  const panelH = Math.min(viewH - 70, 640);
+  const panelW = Math.min(viewW - 36, 1210);
+  const panelH = Math.min(viewH - 28, 682);
   const px = (viewW - panelW) / 2, py = (viewH - panelH) / 2;
 
   // Parchment sheet with a deckled double border.
@@ -157,14 +157,14 @@ export function drawFullAtlasMap(ctx, state, viewW, viewH) {
   // Title cartouche.
   ctx.fillStyle = '#5d4426';
   ctx.textAlign = 'center';
-  ctx.font = '700 34px Georgia, serif';
-  ctx.fillText('THE SALTWIND ATLAS', viewW / 2, py + 52);
+  ctx.font = '700 36px Georgia, serif';
+  ctx.fillText('THE SALTWIND ATLAS', viewW / 2, py + 46);
   ctx.font = 'italic 16px Georgia, serif';
   ctx.fillStyle = '#7a5c34';
-  ctx.fillText('five beacons to relight before nightfall', viewW / 2, py + 76);
+  ctx.fillText('five beacons to relight before nightfall', viewW / 2, py + 68);
 
   // The island itself, drawn from the same terrain the world uses.
-  const mapRect = { x: px + 56, y: py + 92, w: panelW - 112, h: panelH - 196 };
+  const mapRect = { x: px + 44, y: py + 78, w: panelW - 88, h: panelH - 150 };
   const fitH = mapRect.w * (WORLD.height / WORLD.width);
   if (fitH < mapRect.h) { mapRect.y += (mapRect.h - fitH) / 2; mapRect.h = fitH; }
   else { const fitW = mapRect.h * (WORLD.width / WORLD.height); mapRect.x += (mapRect.w - fitW) / 2; mapRect.w = fitW; }
@@ -219,9 +219,9 @@ export function drawFullAtlasMap(ctx, state, viewW, viewH) {
     const p = worldToMap(place.x, place.y, mapRect);
     ctx.fillStyle = '#5d4426';
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 3.6, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, 4.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.font = 'italic 600 15px Georgia, serif';
+    ctx.font = 'italic 600 16.5px Georgia, serif';
     ctx.fillStyle = 'rgba(242,227,188,0.75)';
     const labelW = ctx.measureText(place.name).width;
     ctx.fillRect(p.x + 7, p.y - 13, labelW + 8, 19);
@@ -241,8 +241,8 @@ export function drawFullAtlasMap(ctx, state, viewW, viewH) {
       ctx.arc(p.x, p.y, 19 + Math.sin(state.time * 4) * 2.5, 0, Math.PI * 2);
       ctx.stroke();
     }
-    drawBeaconMarker(ctx, p.x, p.y, 12, lit);
-    ctx.font = '700 15px Georgia, serif';
+    drawBeaconMarker(ctx, p.x, p.y, 14, lit);
+    ctx.font = '700 16.5px Georgia, serif';
     const labelW = ctx.measureText(beacon.name).width;
     const lx = clamp(p.x + 16, mapRect.x + 4, mapRect.x + mapRect.w - labelW - 12);
     ctx.fillStyle = 'rgba(242,227,188,0.82)';
@@ -286,12 +286,12 @@ export function drawFullAtlasMap(ctx, state, viewW, viewH) {
   ctx.textAlign = 'center';
   ctx.fillText('you are here', hereX + hereW / 2, hereY + 15);
 
-  drawCompassRose(ctx, px + panelW - 74, py + 128, 40);
-  drawAtlasLegend(ctx, state, px + 56, py + panelH - 66);
+  drawCompassRose(ctx, px + panelW - 72, py + 122, 44);
+  drawAtlasLegend(ctx, state, px + 44, py + panelH - 48);
   ctx.textAlign = 'right';
   ctx.font = 'italic 14px Georgia, serif';
   ctx.fillStyle = '#7a5c34';
-  ctx.fillText('M — fold the atlas', px + panelW - 44, py + panelH - 38);
+  ctx.fillText('M — fold the atlas', px + panelW - 40, py + panelH - 24);
 }
 
 function drawCompassRose(ctx, cx, cy, r) {

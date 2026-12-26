@@ -5,7 +5,10 @@
 import { START, BEACONS, PLACES, CART_SPAWNS, clamp, distanceBetween } from './world-data.js';
 import { paintTerrainCanvas, isWalkable } from './terrain.js';
 import { buildScenery } from './landmarks.js';
-import { createCourier, updateCourier, createCritters, updateCritters } from './player.js';
+import {
+  createCourier, updateCourier, createCritters, updateCritters,
+  createFoxCompanion, updateFoxCompanion,
+} from './player.js';
 import { createSailCart, updateSailCart } from './vehicle.js';
 import {
   createQuestState, scatterWindShards, currentTarget, updateLighting,
@@ -15,7 +18,8 @@ import { createInput, readMoveVector, readCartControls, isSprinting, consumePres
 import { createCamera, updateCamera, drawWorld, spawnBurst, updateParticles } from './render.js';
 import { drawMinimap, drawFullAtlasMap } from './minimap.js';
 import {
-  drawQuestPanel, drawCompassRibbon, drawCourierMeters, drawInteractPrompt,
+  drawQuestPanel, drawCompassRibbon, drawCourierMeters, drawSpeedometer,
+  drawInteractPrompt,
   drawLightingRing, drawToast, drawControlsHint, drawTargetEdgeArrow,
   drawTitleScreen, drawEndScreen,
 } from './hud.js';
@@ -48,6 +52,7 @@ function freshState() {
     dayProgress: 0.08,
     light: daylightAt(0.08),
     courier,
+    fox: createFoxCompanion(START),
     carts: CART_SPAWNS.map(createSailCart),
     critters: createCritters(),
     shards: scatterWindShards(),
@@ -95,22 +100,31 @@ function applyShotState(name) {
   if (name === 'cover') {
     state.quest.lit.add('lighthouse');
     state.quest.targetId = 'windmill';
-    state.dayProgress = 0.66;
+    state.dayProgress = 0.62;
     state.time = 17.1;
-    // Whole lighthouse on the left, windmill clear of the minimap on the
-    // right, courier big and central on the village road, harbor and the
-    // parked sail-cart along the bottom. Zoom 0.68 at camera (1880, 2060)
-    // frames x 939..2821, so nothing named is cropped.
-    place(2000, 2060, -0.62);
-    state.courier.walkPhase = 2.1;
-    state.courier.speedNow = 240;
-    state.cameraFocus = { x: 1880, y: 2060 };
-    state.camera.x = 1880; state.camera.y = 2060;
-    state.zoomOverride = 0.72;
-    state.elapsed = 135;
-    state.quest.shards = 3;
-    showToast(state.quest, 'Barleycorn Village',
-      'A new name inked into the atlas.', state.time, 30);
+    // The courier at full sail on the village road, racing the sunset
+    // toward Barleycorn Windmill: cart big and central with its dust
+    // trail and speedometer, windmill towering clear of the minimap,
+    // village houses, barley and lavender fields around. Camera
+    // (2200, 1980) at zoom 0.78 frames x 1379..3021, y 1518..2442.
+    const cart = state.carts[0];
+    cart.x = 2096; cart.y = 2082; cart.angle = -0.74; cart.speed = 592;
+    cart.occupied = true;
+    for (let i = 0; i < 30; i++) {
+      cart.dustTrail.push({
+        x: cart.x - Math.cos(cart.angle) * (42 + i * 14) + Math.sin(i * 2.7) * 18,
+        y: cart.y - Math.sin(cart.angle) * (42 + i * 14) + Math.cos(i * 2.1) * 14,
+        life: 0.94 - i * 0.028, size: 10 + i * 0.85,
+      });
+    }
+    state.courier.inCart = cart;
+    place(cart.x, cart.y, cart.angle);
+    state.courier.speedNow = 592;
+    state.cameraFocus = { x: 2190, y: 2010 };
+    state.camera.x = 2190; state.camera.y = 2010;
+    state.zoomOverride = 0.75;
+    state.elapsed = 92;
+    state.quest.shards = 6;
   } else if (name === 'map') {
     state.quest.lit.add('lighthouse');
     state.quest.lit.add('windmill');
@@ -126,7 +140,7 @@ function applyShotState(name) {
     state.quest.targetId = 'arch';
     state.dayProgress = 0.55;
     const cart = state.carts[0];
-    cart.x = 3100; cart.y = 1545; cart.angle = -0.42; cart.speed = 540;
+    cart.x = 3100; cart.y = 1545; cart.angle = -0.42; cart.speed = 604;
     cart.occupied = true;
     for (let i = 0; i < 26; i++) {
       cart.dustTrail.push({
@@ -162,6 +176,22 @@ function applyShotState(name) {
         size: 2 + (i % 4), color: '#ffe9a8', gravity: 0, ambient: true,
       });
     }
+  }
+  // Pose the fox: riding the fore-deck in the cart shots, trotting at
+  // heel in the vista, so every picture shows the pair together.
+  if (state.courier.inCart) {
+    state.fox.riding = true;
+    state.fox.x = state.courier.x;
+    state.fox.y = state.courier.y;
+    state.fox.facing = state.courier.facing;
+    state.fox.moving = false;
+  } else {
+    const back = state.courier.facing + Math.PI;
+    const side = state.courier.facing + Math.PI / 2;
+    state.fox.x = state.courier.x + Math.cos(back) * 66 + Math.cos(side) * 58;
+    state.fox.y = state.courier.y + Math.sin(back) * 66 + Math.sin(side) * 58;
+    state.fox.facing = state.courier.facing;
+    state.fox.moving = name === 'vista';
   }
   state.light = daylightAt(state.dayProgress);
   if (state.zoomOverride) state.camera.zoom = state.zoomOverride;
@@ -225,7 +255,7 @@ function handleInteract() {
     courier.inCart = cart;
     courier.x = cart.x; courier.y = cart.y;
     showToast(quest, 'The sail-cart',
-      'W/S to drive, A/D to steer. Roads and dunes are fastest.', state.time, 3.6);
+      'W/S to drive, A/D to steer. The fox hops aboard the fore-deck.', state.time, 3.6);
   }
 }
 
@@ -336,6 +366,7 @@ function update(dt) {
     state.camera.zoom = 0.84;
     state.light = daylightAt(0.78);
     updateCritters(state.critters, state.time, dt);
+    updateFoxCompanion(state.fox, state.courier, dt, state.time);
     if (input.startPressed) beginQuest();
     consumePresses(input);
     return;
@@ -345,6 +376,7 @@ function update(dt) {
     state.time += dt;
     updateParticles(state, dt);
     updateCritters(state.critters, state.time, dt);
+    updateFoxCompanion(state.fox, state.courier, dt, state.time);
     if (input.startPressed) restartGame();
     consumePresses(input);
     return;
@@ -392,6 +424,7 @@ function update(dt) {
   if (input.interactPressed) handleInteract();
   updateInteractions(dt);
   updateCritters(state.critters, state.time, dt);
+  updateFoxCompanion(state.fox, state.courier, dt, state.time);
   updateParticles(state, dt);
   state.target = currentTarget(state.quest, state.courier.x, state.courier.y);
 
@@ -424,6 +457,7 @@ function render() {
   drawCompassRibbon(ctx, state, canvas.width);
   drawMinimap(ctx, state, canvas.width);
   drawCourierMeters(ctx, state, canvas.height);
+  drawSpeedometer(ctx, state, canvas.width, canvas.height);
   drawControlsHint(ctx, state, canvas.width, canvas.height);
   drawTargetEdgeArrow(ctx, state, canvas.width, canvas.height);
   drawInteractPrompt(ctx, state, canvas.width, canvas.height);
@@ -447,3 +481,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// A read-only handle on the live state, for automated playthrough checks.
+window.saltwindAtlas = { get state() { return state; } };

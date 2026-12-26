@@ -7,7 +7,7 @@ import {
   drawSceneryItem, drawHouse, drawHarborCrane, drawBoat, drawBeacon,
   drawLighthouseBeam, drawBeaconBeam, beaconLampHeight, drawSignpost, drawLampPost,
 } from './landmarks.js';
-import { drawCourier, drawCritter } from './player.js';
+import { drawCourier, drawCritter, drawFoxCompanion } from './player.js';
 import { drawSailCart, drawCartDust } from './vehicle.js';
 
 export function createCamera(viewW, viewH) {
@@ -176,9 +176,17 @@ export function drawWorld(ctx, state) {
       drawCourier(ctx, state.courier, p.x, p.y, camera.zoom, state.time,
         state.light.lightLevel);
     } });
+    // The fox companion at heel (in the cart she is drawn on deck).
+    if (state.fox && isOnScreen(camera, state.fox.x, state.fox.y)) {
+      drawables.push({ y: state.fox.y + 11, draw: () => {
+        const p = worldToScreen(camera, state.fox.x, state.fox.y);
+        drawFoxCompanion(ctx, state.fox, p.x, p.y, camera.zoom, state.time);
+      } });
+    }
   }
   drawables.sort((a, b) => a.y - b.y);
   for (const d of drawables) d.draw();
+  drawRoutePill(ctx, state);
 
   // Lit beacons throw beams at dusk, sweeping over the standing things.
   for (const beacon of BEACONS) {
@@ -203,6 +211,32 @@ export function drawWorld(ctx, state) {
 
   drawDaylightGrade(ctx, state);
   drawFireflies(ctx, state);
+}
+
+
+// The route pill rides above the scenery so trees never eat the words.
+function drawRoutePill(ctx, state) {
+  if (!state.target || state.quest.won || state.mode === 'title') return;
+  const { camera } = state;
+  const from = worldToScreen(camera, state.courier.x, state.courier.y);
+  const to = worldToScreen(camera, state.target.beacon.x, state.target.beacon.y);
+  const span = Math.hypot(to.x - from.x, to.y - from.y);
+  if (span > 240) {
+    ctx.font = '700 14px Georgia, serif';
+    const label = '2 routes — direct · scenic';
+    const w = ctx.measureText(label).width + 26;
+    const px = from.x + 92 * camera.zoom, py = from.y + 88 * camera.zoom;
+    ctx.fillStyle = 'rgba(26,40,48,0.78)';
+    ctx.beginPath();
+    ctx.roundRect(px, py - 15, w, 29, 14.5);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(110,224,214,0.75)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#d8f6f1';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, px + 13, py + 5);
+  }
 }
 
 // Name plate floating over a beacon when the courier is near or it is the target.
@@ -309,16 +343,51 @@ function drawHarborPier(ctx, state) {
   }
 }
 
-// The golden dashed route from the courier to the target beacon,
-// with chevrons flowing along it.
+// Two charted ways to every beacon: the golden direct route and a
+// teal scenic route bowing the other way, forking from the courier.
+// Choosing between them — speed or shards and sights — is the game.
 function drawQuestRoute(ctx, state) {
   if (!state.target || state.quest.won || state.mode === 'title') return;
   const { camera } = state;
   const from = worldToScreen(camera, state.courier.x, state.courier.y);
   const to = worldToScreen(camera, state.target.beacon.x, state.target.beacon.y);
+  const span = Math.hypot(to.x - from.x, to.y - from.y);
   const midX = (from.x + to.x) / 2;
-  const midY = Math.min(from.y, to.y) - 60 * camera.zoom
-    - Math.hypot(to.x - from.x, to.y - from.y) * 0.06;
+  const midY = Math.min(from.y, to.y) - 60 * camera.zoom - span * 0.06;
+  // Scenic route first, under the direct one: teal dashes bowing low.
+  const scenicMidY = Math.max(from.y, to.y) + 54 * camera.zoom + span * 0.05;
+  ctx.lineCap = 'round';
+  ctx.setLineDash([13 * camera.zoom, 10 * camera.zoom]);
+  ctx.lineDashOffset = state.time * 34 * camera.zoom;
+  ctx.strokeStyle = 'rgba(14,58,60,0.5)';
+  ctx.lineWidth = 8.5 * camera.zoom;
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y - 6 * camera.zoom);
+  ctx.quadraticCurveTo(midX, scenicMidY, to.x, to.y - 10 * camera.zoom);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(110,224,214,0.95)';
+  ctx.lineWidth = 5 * camera.zoom;
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y - 6 * camera.zoom);
+  ctx.quadraticCurveTo(midX, scenicMidY, to.x, to.y - 10 * camera.zoom);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // Fork diamonds where the two ways part, and a small route pill.
+  for (const [fx, fy, color] of [
+    [from.x + (midX - from.x) * 0.16, from.y + (midY - from.y) * 0.30, '#ffd977'],
+    [from.x + (midX - from.x) * 0.16, from.y + (scenicMidY - from.y) * 0.30, '#6ee0d6'],
+  ]) {
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = color;
+    const r = 7.5 * camera.zoom;
+    ctx.fillRect(-r / 1.4, -r / 1.4, r * 1.43, r * 1.43);
+    ctx.strokeStyle = 'rgba(26,40,48,0.7)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(-r / 1.4, -r / 1.4, r * 1.43, r * 1.43);
+    ctx.restore();
+  }
   // A dark underlay first, so the golden dashes read on pale road and
   // bright grass alike, even shrunk to thumbnail size.
   ctx.lineCap = 'round';

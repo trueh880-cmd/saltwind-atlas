@@ -2,7 +2,9 @@
 // stamina and daylight meters, prompts, toasts and the title/win screens.
 
 import { BEACONS, clamp } from './world-data.js';
-import { formatClock, formatDistance, questScore, courierTitle } from './quests.js';
+import {
+  formatClock, formatDistance, questScore, courierTitle, DAY_LENGTH_SECONDS,
+} from './quests.js';
 import { drawBeaconMarker } from './minimap.js';
 
 function panel(ctx, x, y, w, h, radius = 14) {
@@ -22,10 +24,11 @@ function panel(ctx, x, y, w, h, radius = 14) {
   ctx.stroke();
 }
 
-// Top-left commission card: current task, distance, beacon pips.
+// Top-left commission card: current task, distance, sunset countdown,
+// the island in numbers, and beacon pips.
 export function drawQuestPanel(ctx, state) {
   const { quest, target } = state;
-  panel(ctx, 20, 20, 396, 168);
+  panel(ctx, 20, 20, 424, 196);
   ctx.textAlign = 'left';
   ctx.fillStyle = '#f6e8c8';
   ctx.font = '700 24px Georgia, serif';
@@ -40,14 +43,22 @@ export function drawQuestPanel(ctx, state) {
     ctx.fillText(`Light the 5 beacons — ${target.beacon.name}`, 40, 80);
     ctx.font = '700 17px Georgia, serif';
     ctx.fillStyle = '#ffe9a8';
-    ctx.fillText(`${formatDistance(target.distance)} away · before nightfall`, 40, 104);
+    ctx.fillText(`${formatDistance(target.distance)} away · 2 routes · before nightfall`, 40, 104);
     ctx.font = 'italic 13.5px Georgia, serif';
     ctx.fillStyle = 'rgba(246,232,200,0.72)';
     ctx.fillText(target.beacon.blurb, 40, 124);
   }
+  // The race in numbers: daylight left, and what the island holds.
+  const sunsetIn = Math.max(0, (1 - state.dayProgress) * DAY_LENGTH_SECONDS);
+  ctx.font = '800 16.5px Georgia, serif';
+  ctx.fillStyle = sunsetIn < 35 ? '#ff9d7a' : '#ffd977';
+  ctx.fillText(`☀ sunset in ${formatClock(sunsetIn)}`, 40, 150);
+  ctx.font = '600 14.5px Georgia, serif';
+  ctx.fillStyle = 'rgba(246,232,200,0.88)';
+  ctx.fillText('5 beacons · 6 places · 26 shards', 200, 150);
   // Beacon pips along the bottom of the card.
   BEACONS.forEach((beacon, i) => {
-    const x = 56 + i * 47, y = 152;
+    const x = 56 + i * 47, y = 182;
     const isTarget = target && target.beacon.id === beacon.id;
     if (isTarget) {
       ctx.strokeStyle = '#ffd977';
@@ -60,7 +71,37 @@ export function drawQuestPanel(ctx, state) {
   });
   ctx.font = '700 16px Georgia, serif';
   ctx.fillStyle = '#f6e8c8';
-  ctx.fillText(`${quest.lit.size} / 5 lit`, 310, 158);
+  ctx.fillText(`${quest.lit.size} / 5 lit`, 310, 188);
+}
+
+// Big speedometer while driving: the sail-cart is the fast way across
+// Saltwind, and the HUD says so in numbers.
+export function drawSpeedometer(ctx, state, viewW, viewH) {
+  const cart = state.courier.inCart;
+  if (!cart) return;
+  const kmh = Math.round(Math.abs(cart.speed) / 11);
+  const w = 196, h = 104, x = viewW - w - 20, y = viewH - h - 100;
+  panel(ctx, x, y, w, h, 16);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#ffd977';
+  ctx.font = '800 52px Georgia, serif';
+  ctx.fillText(`${kmh}`, x + w - 64, y + 60);
+  ctx.textAlign = 'left';
+  ctx.font = '700 17px Georgia, serif';
+  ctx.fillStyle = '#f6e8c8';
+  ctx.fillText('km/h', x + w - 56, y + 60);
+  ctx.font = 'italic 13.5px Georgia, serif';
+  ctx.fillStyle = 'rgba(246,232,200,0.8)';
+  ctx.fillText('sail-cart · salt wind astern', x + 18, y + 84);
+  // Speed bar toward the cart's 58 km/h top speed.
+  ctx.fillStyle = 'rgba(246,232,200,0.22)';
+  ctx.beginPath();
+  ctx.roundRect(x + 18, y + 90, w - 36, 7, 3.5);
+  ctx.fill();
+  ctx.fillStyle = '#ffb84d';
+  ctx.beginPath();
+  ctx.roundRect(x + 18, y + 90, (w - 36) * clamp(kmh / 58, 0, 1), 7, 3.5);
+  ctx.fill();
 }
 
 // Compass ribbon across the top centre, turning with the courier's facing.
@@ -314,7 +355,7 @@ export function drawTitleScreen(ctx, state, viewW, viewH) {
   ctx.fillText('You are the lantern-courier. Relight the five beacons of Saltwind Isle before nightfall.', viewW / 2, 206);
   ctx.font = '600 18px Georgia, serif';
   ctx.fillStyle = 'rgba(253,243,216,0.94)';
-  ctx.fillText('Walk the island or drive a sail-cart · gather wind shards for daylight · follow the dashed route', viewW / 2, 244);
+  ctx.fillText('Drive the sail-cart at 58 km/h · 5 beacons · 2 routes to each · 6 places · 26 shards · one fox · one sunset', viewW / 2, 244);
   const pulse = 0.72 + Math.sin(state.time * 2.6) * 0.28;
   ctx.save();
   ctx.globalAlpha = pulse;
